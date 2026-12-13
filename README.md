@@ -123,6 +123,49 @@ for metric, value in accuracies.items():
     print(f"{metric:40} {value * 100:.2f}%")
 ```
 
+## Cross-Sentence Heteronym Stress Benchmark
+
+An additive benchmark for evaluating **discourse-level (cross-sentence)** heteronym disambiguation — cases where the sentence containing the heteronym is ambiguous on its own and the disambiguating context appears in a preceding sentence or dialogue turn.
+
+**Dataset location:**
+
+```
+lexical_stress_benchmark/data/cross_sentence_stress_dataset.csv
+```
+
+### Design & Format
+
+Each pair (`PairId`) consists of two passages (`a`, `b`) that share an **identical target sentence (or two-sentence target block)** containing one or two occurrences of a Ukrainian heteronym, preceded by different context sentences that select opposite senses. Because the two halves are strictly 1:1 balanced across senses, any sentence-level or context-blind model scores ~50% target accuracy and **0.00% strict pair accuracy**.
+
+Columns:
+* `Id`, `PairId`: Passage and minimal-pair identifiers (`160` passages = `80` pairs)
+* `Pattern`: Discourse distance pattern (`1-sent`, `multi-mention`, `2-sent-bridge`, `dialogue`)
+* `Form`: Target heteronym lowercase form (`40` forms, 2 pairs per form, strictly 1:1 sense-balanced)
+* `TargetStressed`: Intended stressed form (`+` after stressed vowel)
+* `TargetOccurrences`: Semicolon-separated 0-based occurrence indices of `Form` in the passage
+* `StressedText`: Complete 2–3 sentence passage annotated with `+` after stressed vowels
+
+### Dataset Statistics
+
+| Statistic | Count |
+|---|---:|
+| Total passages | 160 |
+| Identical-target minimal pairs | 80 |
+| Unique heteronym forms (1:1 sense-balanced) | 40 |
+| Total target heteronym mentions | 200 |
+| Patterns (`1-sent` / `multi-mention` / `2-sent-bridge` / `dialogue`) | 32 / 20 / 16 / 12 pairs |
+
+### Quickstart: Run the Cross-Sentence Benchmark
+
+```python
+from lexical_stress_benchmark import evaluate_cross_sentence_stressification
+
+results = evaluate_cross_sentence_stressification(custom_stressify)
+print(f"Strict Pair Accuracy:  {results['strict_pair_accuracy'] * 100:.2f}%")
+print(f"Target Accuracy:       {results['target_accuracy'] * 100:.2f}%")
+print(f"Same-Answer Pair Rate: {results['same_answer_pair_rate'] * 100:.2f}%")
+```
+
 ---
 
 # Wav2Vec2 with Lexical Stress

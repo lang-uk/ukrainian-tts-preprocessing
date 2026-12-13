@@ -23,7 +23,9 @@ def open_dataset_for_evaluation():
     Returns:
         pd.Series: A Pandas Series containing the stressed sentences from the dataset.
     """
-    uk_stressed_dataset_path = os.path.join("..", "data", "lexical_stress_dataset.csv")
+    uk_stressed_dataset_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "data", "lexical_stress_dataset.csv"
+    )
     if not os.path.exists(uk_stressed_dataset_path):
         raise FileNotFoundError(f"The file '{uk_stressed_dataset_path}' does not exist.")
 
