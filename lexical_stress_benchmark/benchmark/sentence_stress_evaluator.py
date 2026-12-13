@@ -20,8 +20,9 @@ class SentenceMismatchError(Exception):
     pass
 
 
-HETERONYMS = set(pd.read_csv(os.path.join("..", "data", "heteronyms_list.csv"))["Heteronym"])
-VOCABULARY = marisa_trie.BytesTrie().load(os.path.join("..", "data", "stress.trie"))
+_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+HETERONYMS = set(pd.read_csv(os.path.join(_DATA_DIR, "heteronyms_list.csv"))["Heteronym"])
+VOCABULARY = marisa_trie.BytesTrie().load(os.path.join(_DATA_DIR, "stress.trie"))
 # https://github.com/lang-uk/ukrainian-word-stress/blob/main/ukrainian_word_stress/data/stress.trie
 
 
