@@ -1,6 +1,34 @@
 from collections import defaultdict
+import re
 
 import numpy as np
+
+_UKRAINIAN_VOWEL_RE = re.compile(r"[АаЕеЄєИиІіЇїОоУуЮюЯя]")
+
+
+def _stress_positions(word: str, stress_symbol: str = "+") -> set[int]:
+    """Returns stressed character offsets (excluding stress symbols), matching evaluate_stress_word_level."""
+    positions = set()
+    char_index = 0
+    for ch in word:
+        if ch == stress_symbol:
+            positions.add(char_index)
+        else:
+            char_index += 1
+    return positions
+
+
+def _matches_stress_pattern(correct: str, candidate: str, stress_symbol: str = "+") -> bool:
+    """Checks whether `candidate` satisfies `correct` under the same subset rule as evaluate_stress_word_level."""
+    if correct.replace(stress_symbol, "") != candidate.replace(stress_symbol, ""):
+        return False
+    if correct == candidate:
+        return True
+    if len(_UKRAINIAN_VOWEL_RE.findall(candidate)) == 1:
+        return True
+    if stress_symbol not in candidate:
+        return False
+    return _stress_positions(candidate, stress_symbol).issubset(_stress_positions(correct, stress_symbol))
 
 
 class SentenceAccuracy:
@@ -103,7 +131,7 @@ class DatasetAccuracy:
             for subkey, values in subdict.items():
                 self.heteronyms_dictionary[key][subkey].extend(values)
 
-    def compute_averages(self, total_sentences: int) -> dict[str, float]:
+    def compute_averages(self, total_sentences: int, stress_symbol: str = "+") -> dict[str, float]:
         """
         Computes average accuracy metrics across the dataset.
 
@@ -119,10 +147,11 @@ class DatasetAccuracy:
 
             f1s = []
             for label_variant, predictions in label_variants.items():
-                TP = sum(pred == label_variant for pred in predictions)
-                FN = sum(pred != label_variant for pred in predictions)
+                TP = sum(_matches_stress_pattern(label_variant, pred, stress_symbol) for pred in predictions)
+                FN = len(predictions) - TP
                 FP = sum(
-                    pred == label_variant
+                    _matches_stress_pattern(label_variant, pred, stress_symbol)
+                    and not _matches_stress_pattern(other_variant, pred, stress_symbol)
                     for other_variant, other_preds in label_variants.items()
                     if other_variant != label_variant
                     for pred in other_preds
@@ -147,5 +176,5 @@ class DatasetAccuracy:
                 if self.total_unambiguous_words
                 else 0.0
             ),
-            "macro_average_f1_across_heteronyms": np.mean(macro_f1s),
+            "macro_average_f1_across_heteronyms": float(np.mean(macro_f1s)) if macro_f1s else 0.0,
         }
